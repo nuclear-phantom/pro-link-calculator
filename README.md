@@ -1,6 +1,8 @@
 # ProLink Calculator
 
-Kinematic model and geometry optimizer for a Pro-Link rear suspension with a triangular rocker and frame-mounted link.
+AI generated kinematic model and geometry optimizer for a Pro-Link rear suspension with a triangular rocker and frame-mounted link.
+Used swingarm from XRV 750 (RA07a)
+Target LR is AI generated for rally mode riding
 
 ## Features
 
