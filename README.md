@@ -36,20 +36,20 @@ py -m pip install -r requirements.txt
 Run the script:
 
 ```bash
-python prolink_calculator-v6.py
+prolink_calculator-v5_eng.py
 ```
 
 On Windows:
 
 ```bash
-py prolink_calculator-v6.py
+prolink_calculator-v5_eng.py
 ```
 
 If you rename `prolink_calculator-v6.py` to `prolink_calculator.py`, update the command accordingly.
 
 ## Configuration
 
-Edit the constants at the top of `prolink_calculator-v6.py`:
+Edit the constants at the top of `prolink_calculator-v5_eng.py`:
 
 - `Geometry`: swingarm length (`swingarm_length`), link length (`link_length`), pivot coordinates at horizontal swingarm (`rocker_pivot_local`, `link_anchor_frame`, `shock_top_frame`), branch hints (`p2_hint`, `p3_hint`), initial rocker side lengths (`p1_p2`, `p2_p3`, `p3_p1`), extended shock length (`shock_extended`), shock stroke (`shock_stroke`), and target wheel travel (`wheel_travel`).
 - `TARGET`: `[wheel_travel_mm, target_lr]` points defining the desired progression curve.
