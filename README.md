@@ -45,7 +45,7 @@ On Windows:
 prolink_calculator-v5_eng.py
 ```
 
-If you rename `prolink_calculator-v6.py` to `prolink_calculator.py`, update the command accordingly.
+If you rename `prolink_calculator-v5_eng.py` to `prolink_calculator.py`, update the command accordingly.
 
 ## Configuration
 
