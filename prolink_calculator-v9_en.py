@@ -1,20 +1,21 @@
 """
-ProLink Calculator v8 (English version: automatic TARGET generation,
-geometry optimization, transmission angle checks, shock-to-B clearance check,
-and bump-stop contact marker)
+ProLink Calculator v9 (English version: automatic TARGET generation,
+geometry optimization, transmission angle checks, shock-to-B and shock-to-P1
+clearance checks, and bump-stop contact marker)
 
 Automatically builds the TARGET leverage ratio curve from the shock and travel
 parameters (shock_stroke, wheel_travel, target_drop_pct, target_curvature),
 optimizes the pull-rod length and rocker triangle sides while preserving the
 chosen assembly branch, checks transmission angles (>= 35 deg) and minimum
-clearance from the shock line to frame pivot B (>= 20 mm), and marks
-bump-stop contact (75 mm shock compression) on plots and animation.
+clearances from the shock line to frame pivot B (>= 30 mm) and swingarm pivot
+ear P1 (>= 30 mm), and marks bump-stop contact (75 mm shock compression) on
+plots and animation.
 
 Install dependencies:
     py -m pip install numpy scipy matplotlib
 
 Run:
-    py prolink_calculator-v8_en-v2.py
+    py prolink_calculator-v9_en.py
 """
 
 from dataclasses import dataclass, replace
@@ -42,9 +43,9 @@ class Geometry:
     p3_hint: tuple = (226.706, -68.912)
 
     # Initial rocker triangle side lengths for optimization start
-    p1_p2: float = 75.0  # left
-    p2_p3: float = 75.0  # bottom
-    p3_p1: float = 75.0  # right
+    p1_p2: float = 60.0  # left
+    p2_p3: float = 60.0  # bottom
+    p3_p1: float = 60.0  # right
 
     shock_extended: float = 440.0
     shock_stroke: float = 100.0       # 75 mm free + ~25 mm bump-stop compression (of 40 mm)
@@ -92,19 +93,21 @@ TARGET = make_target_curve(
     n_points=G.target_points,
 )
 
-# Optimization bounds: (min, max) in mm (widened for higher LR at 100 mm shock stroke)
+# Optimization bounds: (min, max) in mm
 BOUNDS = {
-    "link_length": (95.0, 165.0),
-    "p1_p2": (50.0, 105.0),
-    "p2_p3": (50.0, 105.0),
-    "p3_p1": (50.0, 105.0),
+    "link_length": (100.0, 150.0),
+    "p1_p2": (50.0, 100.0),  # left
+    "p2_p3": (50.0, 100.0),  # bottom
+    "p3_p1": (50.0, 100.0),  # right
 }
 
 MIN_TRANSMISSION_DEG = 35.0
 MIN_TRANSMISSION_SIN = float(np.sin(np.deg2rad(MIN_TRANSMISSION_DEG)))
 TRANSMISSION_WEIGHT = 500.0
-MIN_SHOCK_B_CLEARANCE_MM = 20.0
 CLEARANCE_WEIGHT = 5.0
+
+MIN_SHOCK_B_CLEARANCE_MM = 30.0
+MIN_SHOCK_P1_CLEARANCE_MM = 30.0
 
 
 def point_to_segment_distance(point, seg_start, seg_end) -> float:
@@ -116,6 +119,14 @@ def point_to_segment_distance(point, seg_start, seg_end) -> float:
     t = float(np.clip(np.dot(point - seg_start, seg) / seg_len_sq, 0.0, 1.0))
     proj = seg_start + t * seg
     return float(np.linalg.norm(point - proj))
+
+
+def min_shock_to_p1_clearance(states) -> float:
+    """Minimum clearance between shock segment (P2-shock_top) and point P1 across travel."""
+    return min(
+        point_to_segment_distance(st["P1"], st["P2"], st["shock_top"])
+        for st in states
+    )
 
 
 def min_shock_to_b_clearance(states) -> float:
@@ -413,12 +424,15 @@ def optimize_geometry(g_base=G, target_curve=TARGET):
             if s_min < MIN_TRANSMISSION_SIN:
                 trans_penalty += TRANSMISSION_WEIGHT * (MIN_TRANSMISSION_SIN - s_min) ** 2
 
-        min_clearance = min_shock_to_b_clearance(res["states"])
+        min_clearance_b = min_shock_to_b_clearance(res["states"])
+        min_clearance_p1 = min_shock_to_p1_clearance(res["states"])
         clearance_penalty = 0.0
-        if min_clearance < MIN_SHOCK_B_CLEARANCE_MM:
-            clearance_penalty = CLEARANCE_WEIGHT * (
-                MIN_SHOCK_B_CLEARANCE_MM - min_clearance
-            ) ** 2
+        for clearance, limit in (
+            (min_clearance_b, MIN_SHOCK_B_CLEARANCE_MM),
+            (min_clearance_p1, MIN_SHOCK_P1_CLEARANCE_MM),
+        ):
+            if clearance < limit:
+                clearance_penalty += CLEARANCE_WEIGHT * (limit - clearance) ** 2
 
         return lr_err + 0.5 * stroke_err + trans_penalty + clearance_penalty
 
@@ -482,9 +496,10 @@ def main():
     target_eq = format_quad_eq(target_poly)
     actual_eq = format_quad_eq(actual_poly)
     t_stats = transmission_stats(result["states"])
-    min_clearance = min_shock_to_b_clearance(result["states"])
+    min_clearance_b = min_shock_to_b_clearance(result["states"])
+    min_clearance_p1 = min_shock_to_p1_clearance(result["states"])
 
-    print("\n========== PROLINK CALCULATOR v8 (AUTO-TARGET) ==========")
+    print("\n========== PROLINK CALCULATOR v9 (AUTO-TARGET) ==========")
     print(f"Target LR curve:                {target_lr[0]:.3f} -> {target_lr[-1]:.3f} (drop {best_g.target_drop_pct:.1f}%, k = {best_g.target_curvature:.2f})")
     print(f"link_length (B-P3):             {best_g.link_length:.2f} mm")
     print(f"p1_p2 (swingarm ear - shock):   {best_g.p1_p2:.2f} mm")
@@ -510,7 +525,8 @@ def main():
     print(f"Actual curve equation:          {actual_eq}")
     print(f"Min transmission angle (B-P3):  {t_stats['min_deg_link']:.2f} deg")
     print(f"Min transmission angle (P2):    {t_stats['min_deg_shock']:.2f} deg")
-    print(f"Min shock-to-B clearance:       {min_clearance:.2f} mm")
+    print(f"Min shock-to-B clearance:       {min_clearance_b:.2f} mm")
+    print(f"Min shock-to-P1 clearance:      {min_clearance_p1:.2f} mm")
 
     if result["stopped_early"]:
         print(

@@ -1,18 +1,20 @@
 """
-ProLink Calculator v8 (русская версия: автогенерация TARGET, автооптимизация,
-проверка углов передачи усилия, зазора амортизатор-B и метка касания отбойника)
+ProLink Calculator v9 (русская версия: автогенерация TARGET, автооптимизация,
+проверка углов передачи усилия, зазоров амортизатор-B и амортизатор-P1
+и метка касания отбойника)
 
 Автоматически строит целевую кривую TARGET по заданным параметрам амортизатора
 (shock_stroke, wheel_travel, target_drop_pct, target_curvature), подбирает длину
 линка и стороны треугольной косточки с сохранением выбранной сборочной ветви,
-проверяет углы передачи усилия (>= 35°), минимальный зазор от амортизатора до B
-(>= 20 мм) и отмечает точку касания отбойника (75 мм штока) на графиках и анимации.
+проверяет углы передачи усилия (>= 35°), минимальные зазоры от амортизатора до
+точек B (>= 30 мм) и P1 (>= 30 мм) и отмечает точку касания отбойника
+(75 мм штока) на графиках и анимации.
 
 Установка зависимостей:
     py -m pip install numpy scipy matplotlib
 
 Запуск:
-    py prolink_calculator-v8_ru-v2.py
+    py prolink_calculator-v9_ru.py
 """
 
 from dataclasses import dataclass, replace
@@ -40,9 +42,9 @@ class Geometry:
     p3_hint: tuple = (226.706, -68.912)
 
     # Начальные стороны треугольной косточки для старта оптимизации
-    p1_p2: float = 65.0  # лево
-    p2_p3: float = 65.0  # низ
-    p3_p1: float = 65.0  # право
+    p1_p2: float = 60.0  # лево
+    p2_p3: float = 60.0  # низ
+    p3_p1: float = 60.0  # право
 
     shock_extended: float = 440.0
     shock_stroke: float = 100.0       # 75 мм свободно + ~25 мм сжатия отбойника (из 40 мм)
@@ -90,19 +92,21 @@ TARGET = make_target_curve(
     n_points=G.target_points,
 )
 
-# Границы подбора: (min, max) в мм (расширены под повышенный LR при 100 мм штока)
+# Границы подбора: (min, max) в мм
 BOUNDS = {
-    "link_length": (110.0, 165.0),
-    "p1_p2": (50.0, 90.0), # лево
-    "p2_p3": (50.0, 105.0), # низ
-    "p3_p1": (50.0, 70.0), # право
+    "link_length": (100.0, 150.0),
+    "p1_p2": (50.0, 100.0),  # лево
+    "p2_p3": (50.0, 100.0),  # низ
+    "p3_p1": (50.0, 100.0),  # право
 }
 
 MIN_TRANSMISSION_DEG = 35.0
 MIN_TRANSMISSION_SIN = float(np.sin(np.deg2rad(MIN_TRANSMISSION_DEG)))
 TRANSMISSION_WEIGHT = 500.0
-MIN_SHOCK_B_CLEARANCE_MM = 30.0
 CLEARANCE_WEIGHT = 5.0
+
+MIN_SHOCK_B_CLEARANCE_MM = 30.0
+MIN_SHOCK_P1_CLEARANCE_MM = 30.0
 
 
 def point_to_segment_distance(point, seg_start, seg_end) -> float:
@@ -114,6 +118,14 @@ def point_to_segment_distance(point, seg_start, seg_end) -> float:
     t = float(np.clip(np.dot(point - seg_start, seg) / seg_len_sq, 0.0, 1.0))
     proj = seg_start + t * seg
     return float(np.linalg.norm(point - proj))
+
+
+def min_shock_to_p1_clearance(states) -> float:
+    """Минимальный зазор между отрезком амортизатора (P2-shock_top) и точкой P1 по всему ходу."""
+    return min(
+        point_to_segment_distance(st["P1"], st["P2"], st["shock_top"])
+        for st in states
+    )
 
 
 def min_shock_to_b_clearance(states) -> float:
@@ -411,12 +423,15 @@ def optimize_geometry(g_base=G, target_curve=TARGET):
             if s_min < MIN_TRANSMISSION_SIN:
                 trans_penalty += TRANSMISSION_WEIGHT * (MIN_TRANSMISSION_SIN - s_min) ** 2
 
-        min_clearance = min_shock_to_b_clearance(res["states"])
+        min_clearance_b = min_shock_to_b_clearance(res["states"])
+        min_clearance_p1 = min_shock_to_p1_clearance(res["states"])
         clearance_penalty = 0.0
-        if min_clearance < MIN_SHOCK_B_CLEARANCE_MM:
-            clearance_penalty = CLEARANCE_WEIGHT * (
-                MIN_SHOCK_B_CLEARANCE_MM - min_clearance
-            ) ** 2
+        for clearance, limit in (
+            (min_clearance_b, MIN_SHOCK_B_CLEARANCE_MM),
+            (min_clearance_p1, MIN_SHOCK_P1_CLEARANCE_MM),
+        ):
+            if clearance < limit:
+                clearance_penalty += CLEARANCE_WEIGHT * (limit - clearance) ** 2
 
         return lr_err + 0.5 * stroke_err + trans_penalty + clearance_penalty
 
@@ -480,9 +495,10 @@ def main():
     target_eq = format_quad_eq(target_poly)
     actual_eq = format_quad_eq(actual_poly)
     t_stats = transmission_stats(result["states"])
-    min_clearance = min_shock_to_b_clearance(result["states"])
+    min_clearance_b = min_shock_to_b_clearance(result["states"])
+    min_clearance_p1 = min_shock_to_p1_clearance(result["states"])
 
-    print("\n========== PROLINK CALCULATOR v8 (АВТО-TARGET) ==========")
+    print("\n========== PROLINK CALCULATOR v9 (АВТО-TARGET) ==========")
     print(f"Целевая кривая:                 {target_lr[0]:.3f} -> {target_lr[-1]:.3f} (падение {best_g.target_drop_pct:.1f}%, k = {best_g.target_curvature:.2f})")
     print(f"link_length (B-P3):             {best_g.link_length:.2f} мм")
     print(f"p1_p2 (swingarm ear - shock):   {best_g.p1_p2:.2f} мм")
@@ -508,7 +524,8 @@ def main():
     print(f"Уравнение полученной кривой:    {actual_eq}")
     print(f"Мин. угол передачи (линк B-P3): {t_stats['min_deg_link']:.2f}°")
     print(f"Мин. угол передачи (аморт P2):  {t_stats['min_deg_shock']:.2f}°")
-    print(f"Мин. зазор аморт — точка B:     {min_clearance:.2f} мм")
+    print(f"Мин. зазор аморт — точка B:     {min_clearance_b:.2f} мм")
+    print(f"Мин. зазор аморт — точка P1:    {min_clearance_p1:.2f} мм")
 
     if result["stopped_early"]:
         print(

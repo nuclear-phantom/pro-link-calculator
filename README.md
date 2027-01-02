@@ -1,6 +1,6 @@
 # ProLink Calculator v9
 
-Kinematic solver and geometry optimizer for a moving-pivot Honda Pro-Link rear suspension linkage. Given target wheel travel, effective shock stroke, and desired leverage ratio (LR) progression, the script builds a target `LR(y)` curve automatically, optimizes pull-rod and rocker triangle dimensions while preserving the chosen assembly branch, enforces minimum transmission angles and shock-to-pivot clearance, and plots linkage geometry, animation, leverage ratio, and shock compression with a bump-stop contact marker.
+Kinematic solver and geometry optimizer for a moving-pivot Honda Pro-Link rear suspension linkage. Given target wheel travel, effective shock stroke, and desired leverage ratio (LR) progression, the script generates a target `LR(y)` curve automatically, optimizes pull-rod and rocker triangle dimensions while preserving the chosen assembly branch, enforces minimum transmission angles and shock clearances to both frame anchor `B` and swingarm ear `P1`, and plots linkage geometry, animation, leverage ratio, and shock compression with a bump-stop contact marker.
 
 ## Files
 
@@ -29,7 +29,7 @@ py prolink_calculator-v9_en.py
 py prolink_calculator-v9_ru.py
 ```
 
-Each run prints the optimized link lengths, reference joint hints at horizontal swingarm (`0 deg`), top-out and full-travel swingarm angles, bump-stop engagement point, RMSE against the target curve, quadratic fit equations, minimum transmission angles, minimum shock-to-`B` clearance, and a table comparing target vs. actual LR across travel, then opens four Matplotlib windows:
+Each run prints the optimized link lengths, reference joint hints at horizontal swingarm (`0 deg`), top-out and full-travel swingarm angles, bump-stop engagement point, RMSE against the target curve, quadratic fit equations, minimum transmission angles, minimum clearances from the shock segment to `B` and `P1`, and a table comparing target vs. actual LR across travel, then opens four Matplotlib windows:
 
 1. Mechanism positions at full top-out, mid-stroke, and full travel.
 2. Live kinematics animation with a `[BUMP STOP]` / `[ОТБОЙНИК]` indicator.
@@ -49,9 +49,9 @@ All linear dimensions are in millimeters (`mm`) and angles in degrees (`deg`). F
 | `shock_top_frame` | `(-57.000, 266.000)` | Upper shock mount on the frame |
 | `p2_hint` | `(163.974, -86.029)` | Reference position of lower shock joint `P2` at `0 deg` to lock assembly branch |
 | `p3_hint` | `(226.706, -68.912)` | Reference position of pull-rod/rocker joint `P3` at `0 deg` to lock assembly branch |
-| `p1_p2` | `75.0` | Initial rocker side length between `P1` and `P2` |
-| `p2_p3` | `75.0` | Initial rocker side length between `P2` and `P3` |
-| `p3_p1` | `75.0` | Initial rocker side length between `P3` and `P1` |
+| `p1_p2` | `60.0` | Initial rocker side length between `P1` and `P2` |
+| `p2_p3` | `60.0` | Initial rocker side length between `P2` and `P3` |
+| `p3_p1` | `60.0` | Initial rocker side length between `P3` and `P1` |
 | `shock_extended` | `440.0` | Eye-to-eye shock length at full top-out |
 | `shock_stroke` | `100.0` | Total effective shock stroke including bump-stop compression (`75 mm` free + `~25 mm` compressed MCU bump stop from a `40 mm` bump stop) |
 | `bumpstop_touch` | `75.0` | Shock compression at initial bump-stop contact (marked on plots, animation, and console output) |
@@ -64,16 +64,17 @@ All linear dimensions are in millimeters (`mm`) and angles in degrees (`deg`). F
 
 | Constant | Default | Description |
 | --- | --- | --- |
-| `BOUNDS["link_length"]` | `(95.0, 165.0)` | Allowed range for pull-rod `B–P3`, mm |
-| `BOUNDS["p1_p2"]` | `(50.0, 105.0)` | Allowed range for rocker side `P1–P2`, mm |
-| `BOUNDS["p2_p3"]` | `(50.0, 105.0)` | Allowed range for rocker side `P2–P3`, mm |
-| `BOUNDS["p3_p1"]` | `(50.0, 105.0)` | Allowed range for rocker side `P3–P1`, mm |
+| `BOUNDS["link_length"]` | `(100.0, 150.0)` | Allowed range for pull-rod `B–P3`, mm |
+| `BOUNDS["p1_p2"]` | `(50.0, 100.0)` | Allowed range for rocker side `P1–P2`, mm |
+| `BOUNDS["p2_p3"]` | `(50.0, 100.0)` | Allowed range for rocker side `P2–P3`, mm |
+| `BOUNDS["p3_p1"]` | `(50.0, 100.0)` | Allowed range for rocker side `P3–P1`, mm |
 | `MIN_TRANSMISSION_DEG` | `35.0` | Minimum allowed transmission angle `gamma` (enforced via `|sin(gamma)| >= sin(35 deg)`) on both pull-rod `B–P3` and shock `P2` |
 | `TRANSMISSION_WEIGHT` | `500.0` | Quadratic penalty weight applied when `min |sin(gamma)|` drops below threshold |
-| `MIN_SHOCK_B_CLEARANCE_MM` | `20.0` | Minimum allowed point-to-segment distance from frame anchor `B` to shock line segment `P2–shock_top` across travel, mm (increase to `spring_outer_radius + clearance` to account for coil/body diameter) |
-| `CLEARANCE_WEIGHT` | `5.0` | Quadratic penalty weight applied when shock-to-`B` clearance falls below `MIN_SHOCK_B_CLEARANCE_MM` |
+| `MIN_SHOCK_B_CLEARANCE_MM` | `30.0` | Minimum allowed point-to-segment distance from frame anchor `B` to shock line segment `P2–shock_top` across travel, mm |
+| `MIN_SHOCK_P1_CLEARANCE_MM` | `30.0` | Minimum allowed point-to-segment distance from swingarm ear `P1` to shock line segment `P2–shock_top` across travel, mm |
+| `CLEARANCE_WEIGHT` | `5.0` | Quadratic penalty weight applied when shock-to-`B` or shock-to-`P1` clearance falls below its limit |
 
-Optimization uses `scipy.optimize.minimize` with `Nelder-Mead` (`maxiter = 450`, `xatol = 0.05`, `fatol = 1e-5`), minimizing mean squared LR error at the `TARGET` points, total shock stroke mismatch, transmission-angle penalty, and shock-to-`B` clearance penalty.
+Optimization uses `scipy.optimize.minimize` with `Nelder-Mead` (`maxiter = 450`, `xatol = 0.05`, `fatol = 1e-5`), minimizing mean squared LR error at the `TARGET` points, total shock stroke mismatch, transmission-angle penalty, and shock clearance penalties.
 
 ## Target Curve Formula (`make_target_curve`)
 
