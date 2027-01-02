@@ -1,223 +1,82 @@
-# Honda Pro-Link Rear Suspension Kinematics & Leverage Ratio Calculator (v9)
+# ProLink Calculator v10
 
-[English](#english) | [Русский](#русский)
+Kinematics solver and geometry optimizer for a moving-pivot Honda Pro-Link rear suspension linkage (swingarm, triangular rocker link, and pull-rod/dogbone).
 
----
+Available scripts:
+- `prolink_calculator-v10_ru-v4.py` — Russian interface, comments, and plot labels.
+- `prolink_calculator-v10_en.py` — English interface, comments, and plot labels.
 
-## English
+## Installation and Usage
 
-**ProLink Calculator v9** is a Python kinematic solver and geometry optimizer for moving-pivot **Honda Pro-Link** rising-rate motorcycle rear suspension linkages (swingarm, triangular rocker link, and pull-rod / dogbone). Given target rear wheel travel, effective shock stroke, and desired **leverage ratio (LR)** progression, the script generates a target `LR(y)` curve automatically, optimizes pull-rod and rocker triangle dimensions while preserving the chosen assembly branch, enforces minimum transmission angles and shock clearances to both frame anchor `B` and swingarm ear `P1`, and plots linkage geometry, live animation, leverage ratio, and shock compression with a bump-stop contact marker.
-
-![Honda Pro-Link leverage ratio curve, shock compression plot, and linkage geometry](prolink_v9_preview.png)
-
-### Files
-
-- `prolink_calculator-v9_ru.py` — Russian comments, console report, and plot labels
-- `prolink_calculator-v9_en.py` — English comments, console report, and plot labels
-
-### Requirements & Installation
-
-- Python 3.9+
-- `numpy`
-- `scipy`
-- `matplotlib`
-
-Install dependencies:
+Install the required Python packages:
 
 ```bash
 py -m pip install numpy scipy matplotlib
 ```
 
-### Usage & Output Plots
-
-Run either script directly:
+Run either script:
 
 ```bash
-py prolink_calculator-v9_en.py
-py prolink_calculator-v9_ru.py
+py prolink_calculator-v10_en.py
+py prolink_calculator-v10_ru-v4.py
 ```
 
-Each run prints the optimized link lengths, reference joint hints at horizontal swingarm (`0 deg`), top-out and full-travel swingarm angles, bump-stop engagement point, RMSE against the target curve, quadratic fit equations, minimum transmission angles, minimum clearances from the shock segment to `B` and `P1`, and a table comparing target vs. actual LR across travel, then opens four Matplotlib windows:
+### Tip for PyCharm Users
 
-1. Mechanism positions at full top-out, mid-stroke, and full travel.
-2. Live kinematics animation with a `[BUMP STOP]` / `[ОТБОЙНИК]` indicator.
-3. Leverage ratio curve with vertically stacked legend and dimension boxes in the bottom-left corner plus the bump-stop contact marker.
-4. Shock compression vs. wheel travel curve with full-stroke and bump-stop lines.
+- If PyCharm uses high CPU while indexing or inspecting plots, enable **Power Save Mode** (`File -> Power Save Mode`).
+- To run the live kinematics animation (`FuncAnimation`) instead of static snapshots inside the IDE tool window, open `Settings -> Tools -> Python Plots`, uncheck **Show plots in tool window**, click **Apply** and **OK**, and re-run the script.
 
-#### Tip for PyCharm Users
-
-If PyCharm loads the CPU heavily while editing or running the scripts, enable **Power Save Mode** via `File -> Power Save Mode` to pause background indexing and code inspections.
-
-### Rear Suspension Geometry Parameters (`Geometry`)
-
-All linear dimensions are in millimeters (`mm`) and angles in degrees (`deg`). Frame-fixed coordinates use the swingarm pivot as the origin `(0, 0)`, with `+X` pointing toward the rear axle at horizontal swingarm (`angle = 0 deg`) and `+Y` pointing upward.
+## Input Parameters (`Geometry`)
 
 | Parameter | Default | Description |
 | --- | --- | --- |
-| `swingarm_length` | `630.0` | Distance from swingarm pivot `(0, 0)` to rear axle |
-| `link_length` | `120.0` | Initial pull-rod length between frame pivot `B` and rocker joint `P3` |
-| `rocker_pivot_local` | `(180.000, -25.000)` | Swingarm-mounted rocker pivot `P1` at horizontal swingarm (`0 deg`) |
-| `link_anchor_frame` | `(80.000, -130.000)` | Frame-mounted pull-rod anchor `B` |
-| `shock_top_frame` | `(-57.000, 266.000)` | Upper shock mount on the frame |
-| `p2_hint` | `(163.974, -86.029)` | Reference position of lower shock joint `P2` at `0 deg` to lock assembly branch |
-| `p3_hint` | `(226.706, -68.912)` | Reference position of pull-rod/rocker joint `P3` at `0 deg` to lock assembly branch |
-| `p1_p2` | `60.0` | Initial rocker side length between `P1` and `P2` |
-| `p2_p3` | `60.0` | Initial rocker side length between `P2` and `P3` |
-| `p3_p1` | `60.0` | Initial rocker side length between `P3` and `P1` |
-| `shock_extended` | `440.0` | Eye-to-eye shock length at full top-out |
-| `shock_stroke` | `100.0` | Total effective shock stroke including bump-stop compression (`75 mm` free + `~25 mm` compressed MCU bump stop from a `40 mm` bump stop) |
-| `bumpstop_touch` | `75.0` | Shock compression at initial bump-stop contact (marked on plots, animation, and console output) |
-| `wheel_travel` | `320.0` | Target vertical rear-axle travel from full top-out to full bottom-out |
-| `target_drop_pct` | `26.1` | Desired LR drop from top-out to bottom-out in percent |
-| `target_curvature` | `0.35` | Arch factor controlling mid-stroke shape (`0` = linear, `> 0` = convex rally arch, `< 0` = concave) |
-| `target_points` | `11` | Number of sample points generated in the `TARGET` lookup table |
+| `swingarm_length` | `630.0` | Distance from swingarm pivot `(0, 0)` to rear wheel axle, mm |
+| `link_length` | `120.0` | Initial pull-rod length (`B–P3`), mm |
+| `rocker_pivot_local` | `(200.000, -35.000)` | Swingarm rocker ear `P1` at horizontal swingarm (`0°`), mm |
+| `link_anchor_frame` | `(80.000, -141.000)` | Frame pull-rod pivot `B`, mm |
+| `shock_top_frame` | `(3.000, 260.000)` | Upper shock mount on frame, mm |
+| `p3_side_sign` | `-1` | Side sign of `P3` relative to directed segment `B -> P1` at `0°` |
+| `p2_side_sign` | `-1` | Side sign of `P2` relative to directed segment `P1 -> P3` at `0°` |
+| `require_p3_right_of_p2` | `True` | Enforces `P3.x > P2.x` at assembly start (`0°`) without coordinate hints |
+| `p1_p2`, `p2_p3`, `p3_p1` | `70.0`, `70.0`, `70.0` | Initial triangular rocker side lengths, mm |
+| `shock_extended` | `440.0` | Extended eye-to-eye shock length at top-out, mm |
+| `shock_stroke` | `100.0` | Total usable shock stroke (`75 mm` free + `~25 mm` bumpstop compression), mm |
+| `bumpstop_touch` | `75.0` | Shock compression where bumpstop engagement begins, mm |
+| `wheel_travel` | `320.0` | Target vertical rear wheel travel, mm |
+| `wheel_y_max` | `100.0` | Target top wheel axle height above swingarm pivot `(0, 0)`, mm |
+| `target_drop_pct` | `26.1` | Desired leverage ratio drop from top-out to bottom-out, `%` |
+| `target_curvature` | `0.35` | Shape factor (`0` = linear, `0.35` = smooth convex rally arc) |
+| `target_points` | `11` | Number of sample points in generated `TARGET` table |
 
-### Linkage Optimization Bounds, Transmission Angles & Clearances
+## Optimization Bounds and Constraints
 
-| Constant | Default | Description |
+| Constant | Default | Purpose |
 | --- | --- | --- |
-| `BOUNDS["link_length"]` | `(100.0, 150.0)` | Allowed range for pull-rod `B–P3`, mm |
-| `BOUNDS["p1_p2"]` | `(50.0, 100.0)` | Allowed range for rocker side `P1–P2`, mm |
-| `BOUNDS["p2_p3"]` | `(50.0, 100.0)` | Allowed range for rocker side `P2–P3`, mm |
-| `BOUNDS["p3_p1"]` | `(50.0, 100.0)` | Allowed range for rocker side `P3–P1`, mm |
-| `MIN_TRANSMISSION_DEG` | `35.0` | Minimum allowed transmission angle `gamma` (enforced via `\|sin(gamma)\| >= sin(35 deg)`) on both pull-rod `B–P3` and shock `P2` |
-| `TRANSMISSION_WEIGHT` | `500.0` | Quadratic penalty weight applied when `min \|sin(gamma)\|` drops below threshold |
-| `MIN_SHOCK_B_CLEARANCE_MM` | `30.0` | Minimum allowed point-to-segment distance from frame anchor `B` to shock line segment `P2–shock_top` across travel, mm |
-| `MIN_SHOCK_P1_CLEARANCE_MM` | `30.0` | Minimum allowed point-to-segment distance from swingarm ear `P1` to shock line segment `P2–shock_top` across travel, mm |
-| `CLEARANCE_WEIGHT` | `5.0` | Quadratic penalty weight applied when shock-to-`B` or shock-to-`P1` clearance falls below its limit |
+| `BOUNDS["link_length"]` | `(100.0, 160.0)` | Allowed pull-rod length (`B–P3`), mm |
+| `BOUNDS["p1_p2"]`, `BOUNDS["p2_p3"]`, `BOUNDS["p3_p1"]` | `(50.0, 100.0)` | Allowed rocker triangle side lengths, mm |
+| `MIN_TRANSMISSION_DEG` | `35.0` | Minimum allowed transmission angle (`35°–145°` window) for `B–P3 / P1–P3` and `shock / P1–P2` |
+| `TRANSMISSION_WEIGHT` | `500.0` | Quadratic penalty weight on `sin` shortfall below `sin(35°)` |
+| `MIN_SHOCK_B_CLEARANCE_MM` | `30.0` | Minimum distance from shock segment `P2–shock_top` to frame pivot `B`, mm |
+| `MIN_SHOCK_P1_CLEARANCE_MM` | `30.0` | Minimum distance from shock segment `P2–shock_top` to swingarm ear `P1`, mm |
+| `CLEARANCE_WEIGHT` | `5.0` | Quadratic penalty weight on shock clearance violations |
+| `MAX_P3_ALONG_SWINGARM_MM` | `100.0` | Max projection of `(P3 - P1)` along the unit swingarm axis toward the wheel, mm |
+| `P3_SWINGARM_WEIGHT` | `5.0` | Quadratic penalty weight on `P3` projection excess |
+| `WHEEL_TOP_WEIGHT` | `2.0` | Two-sided penalty weight pulling full-compression axle height to `wheel_y_max` |
 
-Optimization uses `scipy.optimize.minimize` with `Nelder-Mead` (`maxiter = 450`, `xatol = 0.05`, `fatol = 1e-5`), minimizing mean squared LR error at the `TARGET` points, total shock stroke mismatch, transmission-angle penalty, and shock clearance penalties.
+## Target Curve Formula (`make_target_curve`)
 
-### Target Leverage Ratio Curve Formula (`make_target_curve`)
+For normalized wheel travel $u = y / Y \in [0, 1]$ with total wheel travel $Y =$ `wheel_travel`, usable shock stroke $S =$ `shock_stroke`, fractional drop $d =$ `drop_pct` $/ 100$, and curvature $k =$ `curvature`:
 
-By definition, instantaneous leverage ratio relates vertical wheel displacement $y \in [0, Y]$ and shock compression $s \in [0, S]$:
+$$	ext{LR}(y) = 	ext{LR}_0 \cdot f(u), \qquad f(u) = 1 - d \cdot igl((1 - k) u + k u^2igr)$$
 
-$$\text{LR}(y) = \frac{dy}{ds} \quad \Longrightarrow \quad S = \int_{0}^{Y} \frac{dy}{\text{LR}(y)}$$
+Because shock compression equals the integral of $1 / 	ext{LR}(y)$ over wheel travel, the initial leverage ratio $	ext{LR}_0$ is solved in closed form:
 
-To guarantee that any target curve integrates exactly to `shock_stroke` ($S$) over `wheel_travel` ($Y$), `make_target_curve` separates the curve into a starting scale factor $\text{LR}_0$ and a normalized shape function $f(u)$ over dimensionless wheel travel $u = y / Y \in [0, 1]$:
+$$	ext{LR}_0 = rac{1}{S} \int_{0}^{Y} rac{dy}{f(y / Y)}$$
 
-$$\text{LR}(y) = \text{LR}_0 \cdot f(u), \qquad f(u) = 1 - d \cdot \bigl((1 - k) u + k u^2\bigr)$$
-
-where:
-
-- $d =$ `drop_pct` $/ 100$ is the fractional drop in LR from top-out ($f(0) = 1$) to bottom-out ($f(1) = 1 - d$).
-- $k =$ `curvature` shapes mid-stroke progression:
-  - $k = 0$: strictly linear decrease in `LR(y)`.
-  - $k = 0.35$: gentle convex rally arch (slower LR drop near sag, faster ramp-up approaching bottom-out).
-  - $k < 0$: concave curve with steeper early progression and flatter end-stroke.
-
-Factoring $\text{LR}_0$ out of the stroke integral gives a closed-form solution evaluated with trapezoidal integration (`np.trapezoid`, falling back to `np.trapz` on NumPy 1.x) on the same $N$-point grid `y = np.linspace(0.0, wheel_travel, n_points)`:
-
-$$\text{LR}_0 = \frac{1}{S} \int_{0}^{Y} \frac{dy}{f(y / Y)}$$
-
-With the default values (`Y = 320.0 mm`, `S = 100.0 mm`, `drop_pct = 26.1`, `curvature = 0.35`, `n_points = 11`), `make_target_curve` produces `LR` tapering smoothly from `3.646` at top-out to `2.694` at full bottom-out while integrating to `100.00 mm` of shock stroke.
+With default rally settings ($Y = 320	ext{ mm}$, $S = 100	ext{ mm}$, $d = 0.261$, $k = 0.35$), `make_target_curve` produces a smooth drop from `3.646` at top-out to `2.694` at full compression whose trapezoidal integral matches `100.00 mm` of shock stroke.
 
 ---
 
-## Русский
+# ProLink Calculator v10 (Русский)
 
-**ProLink Calculator v9** — кинематический расчётчик и оптимизатор геометрии прогрессивной задней подвески мотоцикла типа **Honda Pro-Link** с подвижной осью качалки (маятник, треугольный линк и тяга-«косточка»). По заданному ходу колеса, эффективному ходу амортизатора и желаемой прогрессии передаточного отношения (**Leverage Ratio, LR**) скрипт автоматически строит целевую кривую `LR(y)`, подбирает размеры тяги и треугольного линка с сохранением выбранной ветви сборки, контролирует минимальные углы передачи и зазоры от амортизатора до крепления на раме `B` и проушины маятника `P1`, а также строит геометрию механизма, анимацию, кривую LR и график сжатия амортизатора с отметкой касания отбойника.
-
-![Honda Pro-Link leverage ratio curve, shock compression plot, and linkage geometry](prolink_v9_preview.png)
-
-### Файлы
-
-- `prolink_calculator-v9_ru.py` — комментарии, отчёт в консоли и подписи на графиках на русском языке
-- `prolink_calculator-v9_en.py` — комментарии, отчёт в консоли и подписи на графиках на английском языке
-
-### Требования и установка
-
-- Python 3.9+
-- `numpy`
-- `scipy`
-- `matplotlib`
-
-Установка зависимостей:
-
-```bash
-py -m pip install numpy scipy matplotlib
-```
-
-### Запуск и графики
-
-Запуск нужной версии напрямую:
-
-```bash
-py prolink_calculator-v9_ru.py
-py prolink_calculator-v9_en.py
-```
-
-При каждом запуске скрипт выводит в консоль подобранные длины звеньев, опорные координаты шарниров при горизонтальном маятнике (`0 deg`), углы маятника на полном отбое и полном сжатии, точку касания отбойника, ошибку RMSE относительно целевой кривой, уравнения квадратичной аппроксимации, минимальные углы передачи, минимальные зазоры от отрезка амортизатора до точек `B` и `P1`, а также таблицу сравнения целевого и фактического LR по ходу колеса, после чего открывает четыре окна Matplotlib:
-
-1. Положения механизма на полном отбое, в середине хода и на полном сжатии.
-2. Живая анимация кинематики с индикатором `[ОТБОЙНИК]` / `[BUMP STOP]`.
-3. Кривая передаточного отношения (LR) с вертикальной легендой и блоками размеров в левом нижнем углу, а также маркером касания отбойника.
-4. График сжатия амортизатора в зависимости от хода колеса с линиями полного хода и касания отбойника.
-
-#### Совет для пользователей PyCharm
-
-Если PyCharm сильно нагружает процессор во время редактирования или запуска скриптов, включите **Power Save Mode** через `File -> Power Save Mode`, чтобы приостановить фоновую индексацию и инспекции кода.
-
-### Параметры геометрии задней подвески (`Geometry`)
-
-Все линейные размеры заданы в миллиметрах (`mm`), углы — в градусах (`deg`). Система координат, связанная с рамой, имеет начало `(0, 0)` в оси маятника; ось `+X` направлена к задней оси при горизонтальном маятнике (`angle = 0 deg`), ось `+Y` — вверх.
-
-| Параметр | По умолчанию | Описание |
-| --- | --- | --- |
-| `swingarm_length` | `630.0` | Расстояние от оси маятника `(0, 0)` до задней оси колеса |
-| `link_length` | `120.0` | Начальная длина тяги («косточки») между осью на раме `B` и шарниром качалки `P3` |
-| `rocker_pivot_local` | `(180.000, -25.000)` | Ось качалки `P1` на маятнике при горизонтальном положении маятника (`0 deg`) |
-| `link_anchor_frame` | `(80.000, -130.000)` | Крепление тяги `B` на раме |
-| `shock_top_frame` | `(-57.000, 266.000)` | Верхнее крепление амортизатора на раме |
-| `p2_hint` | `(163.974, -86.029)` | Опорное положение нижнего шарнира амортизатора `P2` при `0 deg` для фиксации ветви сборки |
-| `p3_hint` | `(226.706, -68.912)` | Опорное положение шарнира тяги и качалки `P3` при `0 deg` для фиксации ветви сборки |
-| `p1_p2` | `60.0` | Начальная длина стороны качалки между `P1` и `P2` |
-| `p2_p3` | `60.0` | Начальная длина стороны качалки между `P2` и `P3` |
-| `p3_p1` | `60.0` | Начальная длина стороны качалки между `P3` и `P1` |
-| `shock_extended` | `440.0` | Длина амортизатора по осям на полном отбое |
-| `shock_stroke` | `100.0` | Полный эффективный ход амортизатора с учётом сжатия отбойника (`75 mm` свободного хода + `~25 mm` сжатия полиуретанового MCU-отбойника высотой `40 mm`) |
-| `bumpstop_touch` | `75.0` | Ход сжатия амортизатора в момент касания отбойника (отмечается на графиках, анимации и в консоли) |
-| `wheel_travel` | `320.0` | Целевой вертикальный ход задней оси от полного отбоя до полного сжатия |
-| `target_drop_pct` | `26.1` | Желаемое падение LR от полного отбоя до полного сжатия в процентах |
-| `target_curvature` | `0.35` | Коэффициент кривизны целевой кривой, задающий форму в середине хода (`0` = линейная, `> 0` = выпуклая раллийная арка, `< 0` = вогнутая) |
-| `target_points` | `11` | Число расчётных точек в таблице `TARGET` |
-
-### Границы оптимизации, углы передачи и зазоры
-
-| Константа | По умолчанию | Описание |
-| --- | --- | --- |
-| `BOUNDS["link_length"]` | `(100.0, 150.0)` | Допустимый диапазон длины тяги `B–P3`, мм |
-| `BOUNDS["p1_p2"]` | `(50.0, 100.0)` | Допустимый диапазон стороны качалки `P1–P2`, мм |
-| `BOUNDS["p2_p3"]` | `(50.0, 100.0)` | Допустимый диапазон стороны качалки `P2–P3`, мм |
-| `BOUNDS["p3_p1"]` | `(50.0, 100.0)` | Допустимый диапазон стороны качалки `P3–P1`, мм |
-| `MIN_TRANSMISSION_DEG` | `35.0` | Минимальный допустимый угол передачи `gamma` (проверяется через `\|sin(gamma)\| >= sin(35 deg)`) для тяги `B–P3` и амортизатора `P2` |
-| `TRANSMISSION_WEIGHT` | `500.0` | Вес квадратичного штрафа при падении `min \|sin(gamma)\|` ниже порога |
-| `MIN_SHOCK_B_CLEARANCE_MM` | `30.0` | Минимальное допустимое расстояние от точки крепления на раме `B` до отрезка амортизатора `P2–shock_top` на всём ходе, мм |
-| `MIN_SHOCK_P1_CLEARANCE_MM` | `30.0` | Минимальное допустимое расстояние от проушины маятника `P1` до отрезка амортизатора `P2–shock_top` на всём ходе, мм |
-| `CLEARANCE_WEIGHT` | `5.0` | Вес квадратичного штрафа при уменьшении зазора до `B` или `P1` ниже заданного предела |
-
-Оптимизация выполняется через `scipy.optimize.minimize` методом `Nelder-Mead` (`maxiter = 450`, `xatol = 0.05`, `fatol = 1e-5`) и минимизирует среднеквадратичную ошибку LR в точках `TARGET`, невязку по полному ходу амортизатора, штраф за углы передачи и штрафы за зазоры амортизатора.
-
-### Формула целевой кривой прогрессии (`make_target_curve`)
-
-По определению мгновенное передаточное отношение связывает вертикальное перемещение колеса $y \in [0, Y]$ и сжатие амортизатора $s \in [0, S]$:
-
-$$\text{LR}(y) = \frac{dy}{ds} \quad \Longrightarrow \quad S = \int_{0}^{Y} \frac{dy}{\text{LR}(y)}$$
-
-Чтобы любая целевая кривая гарантированно интегрировалась точно в `shock_stroke` ($S$) на ходе `wheel_travel` ($Y$), функция `make_target_curve` разделяет кривую на начальный масштаб $\text{LR}_0$ и нормированную функцию формы $f(u)$ по безразмерному ходу колеса $u = y / Y \in [0, 1]$:
-
-$$\text{LR}(y) = \text{LR}_0 \cdot f(u), \qquad f(u) = 1 - d \cdot \bigl((1 - k) u + k u^2\bigr)$$
-
-где:
-
-- $d =$ `drop_pct` $/ 100$ — относительное падение LR от полного отбоя ($f(0) = 1$) до полного сжатия ($f(1) = 1 - d$).
-- $k =$ `curvature` задаёт форму прогрессии в середине хода:
-  - $k = 0$: строго линейное убывание `LR(y)`.
-  - $k = 0.35$: плавная выпуклая раллийная арка (более медленное падение LR в зоне сэга и более быстрый рост прогрессии ближе к пробою).
-  - $k < 0$: вогнутая кривая с более резкой начальной прогрессией и более пологой концовкой.
-
-Вынос $\text{LR}_0$ за знак интеграла даёт замкнутое решение, которое вычисляется методом трапеций (`np.trapezoid` с откатом на `np.trapz` в NumPy 1.x) на той же сетке из $N$ точек `y = np.linspace(0.0, wheel_travel, n_points)`:
-
-$$\text{LR}_0 = \frac{1}{S} \int_{0}^{Y} \frac{dy}{f(y / Y)}$$
-
-При значениях по умолчанию (`Y = 320.0 mm`, `S = 100.0 mm`, `drop_pct = 26.1`, `curvature = 0.35`, `n_points = 11`) функция `make_target_curve` строит кривую `LR`, плавно снижающуюся с `3.646` на полном отбое до `2.694` на полном сжатии при точном интегральном ходе амортизатора `100.00 mm`.
+Расчет кинематики и оптимизация рычажной задней подвески типа Honda Pro-Link (маятник, треугольное коромысло и тяга/линк) с автогенерацией кривой `TARGET` по формуле `make_target_curve`, фиксацией ветви при `0°` без `p2_hint` / `p3_hint` (через знаки сторон `p3_side_sign`, `p2_side_sign` и условие `P3.x > P2.x`), подтяжкой верхней точки оси колеса к `wheel_y_max = 100.0 мм`, ограничением вылета `P3` вдоль оси маятника (`MAX_P3_ALONG_SWINGARM_MM = 100.0 мм`), проверкой углов передачи усилия (`>= 35°`), минимальных зазоров от отрезка амортизатора до точек `B` и `P1` (`>= 30.0 мм`), отметкой касания отбойника (`75 мм`) и отдельным графиком угла между штоком амортизатора и плечом `P1–P2` (`0°–180°`).
