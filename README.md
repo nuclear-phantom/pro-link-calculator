@@ -8,7 +8,7 @@
 
 **ProLink Calculator v10** is a Python kinematic solver and geometry optimizer for moving-pivot **Honda Pro-Link** rising-rate motorcycle rear suspension linkages (swingarm, triangular rocker link, and pull-rod / dogbone). Given target rear wheel travel, effective shock stroke, and desired **leverage ratio (LR)** progression, the script generates a target `LR(y)` curve automatically, optimizes pull-rod and rocker triangle dimensions without coordinate hints (locking the assembly branch via side signs and `P3.x > P2.x` at `0 deg`), pulls full-compression wheel height to `wheel_y_max`, limits `P3` projection along the swingarm axis, enforces minimum transmission angles and shock clearances to both frame anchor `B` and swingarm ear `P1`, and plots linkage geometry, live animation, leverage ratio, shock compression with a bump-stop contact marker, and the shock-to-`(P1–P2)` transmission angle.
 
-![Honda Pro-Link leverage ratio curve, shock compression plot, and linkage geometry](docs/prolink_v10_preview.png)
+![Honda Pro-Link leverage ratio curve, shock compression plot, and linkage geometry](prolink_v10_preview.png)
 
 ### Files
 
@@ -124,6 +124,8 @@ With the default values (`Y = 320.0 mm`, `S = 100.0 mm`, `drop_pct = 26.1`, `cur
 ## Русский
 
 **ProLink Calculator v10** — кинематический расчётчик и оптимизатор геометрии прогрессивной задней подвески мотоцикла типа **Honda Pro-Link** с подвижной осью качалки (маятник, треугольный линк и тяга-«косточка»). По заданному ходу колеса, эффективному ходу амортизатора и желаемой прогрессии передаточного отношения (**Leverage Ratio, LR**) скрипт автоматически строит целевую кривую `LR(y)`, подбирает размеры тяги и треугольного линка без опорных координат (фиксируя ветвь сборки по знакам сторон и условию `P3.x > P2.x` при `0 deg`), подтягивает верхнюю точку оси колеса на полном сжатии к `wheel_y_max`, ограничивает вылет точки `P3` вдоль оси маятника, контролирует минимальные углы передачи и зазоры от амортизатора до крепления на раме `B` и проушины маятника `P1`, а также строит геометрию механизма, анимацию, кривую LR, график сжатия амортизатора с отметкой касания отбойника и график угла между осью амортизатора и отрезком `P1–P2`.
+
+![Honda Pro-Link leverage ratio curve, shock compression plot, and linkage geometry](prolink_v10_preview.png)
 
 ### Файлы
 
