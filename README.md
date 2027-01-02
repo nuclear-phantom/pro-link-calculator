@@ -4,8 +4,8 @@ Kinematic solver and geometry optimizer for a moving-pivot Honda Pro-Link rear s
 
 ## Files
 
-- `prolink_calculator-v9_ru.py` — Russian comments, console report, and plot labels
-- `prolink_calculator-v9_en.py` — English comments, console report, and plot labels
+- `prolink_calculator-v9_ru.py` вЂ” Russian comments, console report, and plot labels
+- `prolink_calculator-v9_en.py` вЂ” English comments, console report, and plot labels
 
 ## Requirements
 
@@ -32,9 +32,13 @@ py prolink_calculator-v9_ru.py
 Each run prints the optimized link lengths, reference joint hints at horizontal swingarm (`0 deg`), top-out and full-travel swingarm angles, bump-stop engagement point, RMSE against the target curve, quadratic fit equations, minimum transmission angles, minimum clearances from the shock segment to `B` and `P1`, and a table comparing target vs. actual LR across travel, then opens four Matplotlib windows:
 
 1. Mechanism positions at full top-out, mid-stroke, and full travel.
-2. Live kinematics animation with a `[BUMP STOP]` / `[ОТБОЙНИК]` indicator.
+2. Live kinematics animation with a `[BUMP STOP]` / `[РћРўР‘РћР™РќРРљ]` indicator.
 3. Leverage ratio curve with vertically stacked legend and dimension boxes in the bottom-left corner plus the bump-stop contact marker.
 4. Shock compression vs. wheel travel curve with full-stroke and bump-stop lines.
+
+### Tip for PyCharm Users
+
+If PyCharm loads the CPU heavily while editing or running the scripts, enable **Power Save Mode** via `File -> Power Save Mode` to pause background indexing and code inspections.
 
 ## Geometry Parameters (`Geometry`)
 
@@ -64,14 +68,14 @@ All linear dimensions are in millimeters (`mm`) and angles in degrees (`deg`). F
 
 | Constant | Default | Description |
 | --- | --- | --- |
-| `BOUNDS["link_length"]` | `(100.0, 150.0)` | Allowed range for pull-rod `B–P3`, mm |
-| `BOUNDS["p1_p2"]` | `(50.0, 100.0)` | Allowed range for rocker side `P1–P2`, mm |
-| `BOUNDS["p2_p3"]` | `(50.0, 100.0)` | Allowed range for rocker side `P2–P3`, mm |
-| `BOUNDS["p3_p1"]` | `(50.0, 100.0)` | Allowed range for rocker side `P3–P1`, mm |
-| `MIN_TRANSMISSION_DEG` | `35.0` | Minimum allowed transmission angle `gamma` (enforced via `|sin(gamma)| >= sin(35 deg)`) on both pull-rod `B–P3` and shock `P2` |
+| `BOUNDS["link_length"]` | `(100.0, 150.0)` | Allowed range for pull-rod `BвЂ“P3`, mm |
+| `BOUNDS["p1_p2"]` | `(50.0, 100.0)` | Allowed range for rocker side `P1вЂ“P2`, mm |
+| `BOUNDS["p2_p3"]` | `(50.0, 100.0)` | Allowed range for rocker side `P2вЂ“P3`, mm |
+| `BOUNDS["p3_p1"]` | `(50.0, 100.0)` | Allowed range for rocker side `P3вЂ“P1`, mm |
+| `MIN_TRANSMISSION_DEG` | `35.0` | Minimum allowed transmission angle `gamma` (enforced via `|sin(gamma)| >= sin(35 deg)`) on both pull-rod `BвЂ“P3` and shock `P2` |
 | `TRANSMISSION_WEIGHT` | `500.0` | Quadratic penalty weight applied when `min |sin(gamma)|` drops below threshold |
-| `MIN_SHOCK_B_CLEARANCE_MM` | `30.0` | Minimum allowed point-to-segment distance from frame anchor `B` to shock line segment `P2–shock_top` across travel, mm |
-| `MIN_SHOCK_P1_CLEARANCE_MM` | `30.0` | Minimum allowed point-to-segment distance from swingarm ear `P1` to shock line segment `P2–shock_top` across travel, mm |
+| `MIN_SHOCK_B_CLEARANCE_MM` | `30.0` | Minimum allowed point-to-segment distance from frame anchor `B` to shock line segment `P2вЂ“shock_top` across travel, mm |
+| `MIN_SHOCK_P1_CLEARANCE_MM` | `30.0` | Minimum allowed point-to-segment distance from swingarm ear `P1` to shock line segment `P2вЂ“shock_top` across travel, mm |
 | `CLEARANCE_WEIGHT` | `5.0` | Quadratic penalty weight applied when shock-to-`B` or shock-to-`P1` clearance falls below its limit |
 
 Optimization uses `scipy.optimize.minimize` with `Nelder-Mead` (`maxiter = 450`, `xatol = 0.05`, `fatol = 1e-5`), minimizing mean squared LR error at the `TARGET` points, total shock stroke mismatch, transmission-angle penalty, and shock clearance penalties.
@@ -82,17 +86,14 @@ By definition, instantaneous leverage ratio relates vertical wheel displacement 
 
 $$\text{LR}(y) = \frac{dy}{ds} \quad \Longrightarrow \quad S = \int_{0}^{Y} \frac{dy}{\text{LR}(y)}$$
 
-
-
 To guarantee that any target curve integrates exactly to `shock_stroke` ($S$) over `wheel_travel` ($Y$), `make_target_curve` separates the curve into a starting scale factor $\text{LR}_0$ and a normalized shape function $f(u)$ over dimensionless wheel travel $u = y / Y \in [0, 1]$:
 
 $$\text{LR}(y) = \text{LR}_0 \cdot f(u), \qquad f(u) = 1 - d \cdot \bigl((1 - k) u + k u^2\bigr)$$
 
 where:
 
-
 - $d =$ `drop_pct` $/ 100$ is the fractional drop in LR from top-out ($f(0) = 1$) to bottom-out ($f(1) = 1 - d$).
-- $k = \text{curvature}$ shapes mid-stroke progression:
+- $k =$ `curvature` shapes mid-stroke progression:
   - $k = 0$: strictly linear decrease in `LR(y)`.
   - $k = 0.35$: gentle convex rally arch (slower LR drop near sag, faster ramp-up approaching bottom-out).
   - $k < 0$: concave curve with steeper early progression and flatter end-stroke.
