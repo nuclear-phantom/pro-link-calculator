@@ -4,8 +4,8 @@ Kinematic solver and geometry optimizer for a moving-pivot Honda Pro-Link rear s
 
 ## Files
 
-- `prolink_calculator-v8_ru-v2.py` — Russian comments, console report, and plot labels
-- `prolink_calculator-v8_en-v2.py` — English comments, console report, and plot labels
+- `prolink_calculator-v9_ru.py` — Russian comments, console report, and plot labels
+- `prolink_calculator-v9_en.py` — English comments, console report, and plot labels
 
 ## Requirements
 
@@ -25,8 +25,8 @@ py -m pip install numpy scipy matplotlib
 Run either script directly:
 
 ```bash
-py prolink_calculator-v8_en-v2.py
-py prolink_calculator-v8_ru-v2.py
+py prolink_calculator-v9_en.py
+py prolink_calculator-v9_ru.py
 ```
 
 Each run prints the optimized link lengths, reference joint hints at horizontal swingarm (`0 deg`), top-out and full-travel swingarm angles, bump-stop engagement point, RMSE against the target curve, quadratic fit equations, minimum transmission angles, minimum shock-to-`B` clearance, and a table comparing target vs. actual LR across travel, then opens four Matplotlib windows:
