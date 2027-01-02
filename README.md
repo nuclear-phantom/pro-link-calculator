@@ -12,7 +12,7 @@
 
 ### Files
 
-- `prolink_calculator-v10_ru-v4.py` — Russian comments, console report, and plot labels
+- `prolink_calculator-v10_ru.py` — Russian comments, console report, and plot labels
 - `prolink_calculator-v10_en.py` — English comments, console report, and plot labels
 
 ### Requirements & Installation
@@ -34,7 +34,7 @@ Run either script directly:
 
 ```bash
 py prolink_calculator-v10_en.py
-py prolink_calculator-v10_ru-v4.py
+py prolink_calculator-v10_ru.py
 ```
 
 Each run prints the optimized link lengths, computed joint positions `P2` and `P3` at horizontal swingarm (`0 deg`), top-out and full-travel swingarm angles, top-out and full-compression wheel axle heights (`Y`), bump-stop engagement point, RMSE against the target curve, quadratic fit equations, minimum transmission angles, full shock-to-`(P1–P2)` angle range (`0–180 deg`), minimum clearances from the shock segment to `B` and `P1`, maximum `P3` projection along the swingarm axis from `P1`, and a table comparing target vs. actual LR across travel, then opens five Matplotlib windows:
@@ -127,7 +127,7 @@ With the default values (`Y = 320.0 mm`, `S = 100.0 mm`, `drop_pct = 26.1`, `cur
 
 ### Файлы
 
-- `prolink_calculator-v10_ru-v4.py` — комментарии, отчёт в консоли и подписи на графиках на русском языке
+- `prolink_calculator-v10_ru.py` — комментарии, отчёт в консоли и подписи на графиках на русском языке
 - `prolink_calculator-v10_en.py` — комментарии, отчёт в консоли и подписи на графиках на английском языке
 
 ### Требования и установка
@@ -148,7 +148,7 @@ py -m pip install numpy scipy matplotlib
 Запуск нужной версии напрямую:
 
 ```bash
-py prolink_calculator-v10_ru-v4.py
+py prolink_calculator-v10_ru.py
 py prolink_calculator-v10_en.py
 ```
 
