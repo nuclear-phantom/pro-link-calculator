@@ -8,7 +8,7 @@
 
 **ProLink Calculator v9** is a Python kinematic solver and geometry optimizer for moving-pivot **Honda Pro-Link** rising-rate motorcycle rear suspension linkages (swingarm, triangular rocker link, and pull-rod / dogbone). Given target rear wheel travel, effective shock stroke, and desired **leverage ratio (LR)** progression, the script generates a target `LR(y)` curve automatically, optimizes pull-rod and rocker triangle dimensions while preserving the chosen assembly branch, enforces minimum transmission angles and shock clearances to both frame anchor `B` and swingarm ear `P1`, and plots linkage geometry, live animation, leverage ratio, and shock compression with a bump-stop contact marker.
 
-![Honda Pro-Link leverage ratio curve, shock compression plot, and linkage geometry](docs/prolink_v9_preview.png)
+![Honda Pro-Link leverage ratio curve, shock compression plot, and linkage geometry](prolink_v9_preview.png)
 
 ### Files
 
