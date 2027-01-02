@@ -1,4 +1,4 @@
-# ProLink Calculator v8 (v2)
+# ProLink Calculator v9
 
 Kinematic solver and geometry optimizer for a moving-pivot Honda Pro-Link rear suspension linkage. Given target wheel travel, effective shock stroke, and desired leverage ratio (LR) progression, the script builds a target `LR(y)` curve automatically, optimizes pull-rod and rocker triangle dimensions while preserving the chosen assembly branch, enforces minimum transmission angles and shock-to-pivot clearance, and plots linkage geometry, animation, leverage ratio, and shock compression with a bump-stop contact marker.
 
